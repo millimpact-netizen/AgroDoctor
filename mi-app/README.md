@@ -25,6 +25,19 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Plant scanner
+
+The scanner takes a photo or selects one from the gallery. Its development analysis server uses OpenAI vision to identify the plant and assess visible health signs. Set the key in the server terminal, never in the app:
+
+```powershell
+$env:OPENAI_API_KEY="your-key"
+npm run analysis:server
+```
+
+Copy `.env.example` to `.env` to connect the app to `http://localhost:8787/analyze`, then restart Expo. On a physical phone, replace `localhost` with the computer's local network IP address; both devices must be on the same Wi-Fi. The server defaults to port `8787` and can be changed with `PORT`.
+
+The server calls OpenAI's `gpt-4o-mini` vision model. Set `PLANT_VISION_MODEL` to use another compatible model. The JSON report includes the likely species, confidence, care guidance, visible symptoms and pests, and limitations. Health findings are visual estimates, not a confirmed diagnosis. The local server is for development; add authentication, rate limiting, and deployment hardening before exposing it publicly.
+
 ## Get a fresh project
 
 When you're ready, run:
