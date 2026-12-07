@@ -19,6 +19,12 @@ type PlantAnalysis = {
   health?: { status?: string; summary?: string };
   symptoms?: string[];
   pests?: string[];
+  specialCare?: {
+    problem: string;
+    steps: string[];
+    avoid: string[];
+    followUp: string;
+  }[];
   care?: {
     light?: string;
     watering?: string;
@@ -295,6 +301,7 @@ function AnalysisReport({ analysis }: { analysis: PlantAnalysis }) {
           ["Plagas", analysis.pests?.join(" · ") || "Sin rastros reportados"],
         ]}
       />
+      <SpecialCareSection items={analysis.specialCare} />
       {analysis.observations?.length ? (
         <InfoSection
           title="OTRAS OBSERVACIONES"
@@ -304,6 +311,55 @@ function AnalysisReport({ analysis }: { analysis: PlantAnalysis }) {
       {analysis.limitations?.length ? (
         <Text style={styles.limitations}>{analysis.limitations.join(" ")}</Text>
       ) : null}
+    </View>
+  );
+}
+
+function SpecialCareSection({
+  items,
+}: {
+  items: PlantAnalysis["specialCare"];
+}) {
+  return (
+    <View style={styles.specialCare}>
+      <Text style={styles.sectionTitle}>CUIDADOS ESPECIALES</Text>
+      {items?.length ? (
+        items.map((item, index) => (
+          <View key={`${item.problem}-${index}`} style={styles.specialCareItem}>
+            <Text style={styles.specialCareProblem}>{item.problem}</Text>
+            {item.steps.length ? (
+              <View style={styles.specialCareGroup}>
+                <Text style={styles.specialCareLabel}>Qué hacer</Text>
+                {item.steps.map((step, stepIndex) => (
+                  <Text key={stepIndex} style={styles.specialCareText}>
+                    {stepIndex + 1}. {step}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+            {item.avoid.length ? (
+              <View style={styles.specialCareGroup}>
+                <Text style={styles.specialCareLabel}>Qué evitar</Text>
+                {item.avoid.map((action, actionIndex) => (
+                  <Text key={actionIndex} style={styles.specialCareText}>
+                    {action}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+            {item.followUp ? (
+              <View style={styles.specialCareGroup}>
+                <Text style={styles.specialCareLabel}>Seguimiento</Text>
+                <Text style={styles.specialCareText}>{item.followUp}</Text>
+              </View>
+            ) : null}
+          </View>
+        ))
+      ) : (
+        <Text style={styles.specialCareText}>
+          No se detectaron señales que requieran un tratamiento especial. Mantén los cuidados generales y vigila cambios.
+        </Text>
+      )}
     </View>
   );
 }
@@ -443,5 +499,11 @@ const styles = StyleSheet.create({
   infoRow: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 9, flexDirection: "row", gap: 12 },
   infoLabel: { width: 76, color: colors.muted, fontSize: 11, fontWeight: "700" },
   infoValue: { flex: 1, color: colors.ink, fontSize: 12, lineHeight: 17 },
+  specialCare: { marginTop: 18, padding: 13, borderRadius: 5, borderLeftWidth: 3, borderLeftColor: colors.leaf, backgroundColor: "#F1F4EC" },
+  specialCareItem: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 11, marginTop: 9 },
+  specialCareProblem: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  specialCareGroup: { marginTop: 9 },
+  specialCareLabel: { color: colors.leaf, fontSize: 10, fontWeight: "800", letterSpacing: 0.6, marginBottom: 3 },
+  specialCareText: { color: colors.ink, fontSize: 12, lineHeight: 18, marginTop: 3 },
   limitations: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 15 },
 });
