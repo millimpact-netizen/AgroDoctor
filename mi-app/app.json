@@ -26,6 +26,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite que Botánica acceda a tus fotos para analizar plantas.",
+          "cameraPermission": "Permite que Botánica tome fotos de plantas para analizarlas."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

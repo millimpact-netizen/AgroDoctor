@@ -25,6 +25,19 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Plant scanner
+
+The scanner takes a photo or selects one from the gallery. Its development analysis server uses Gemini vision to identify the plant and assess visible health signs. Set your Google AI Studio key in the server terminal, never in the app:
+
+```powershell
+$env:GEMINI_API_KEY="your-key"
+npm run analysis:server
+```
+
+The app's `.env` points to `http://localhost:8787/analyze`; on a physical phone, use the computer's local network IP address instead. Restart Expo after changing `.env`. The server defaults to port `8787` and can be changed with `PORT`.
+
+The server calls Google's `gemini-3.5-flash-lite` vision model through the Interactions API by default. Set `GEMINI_MODEL` to use another compatible Gemini model. The JSON report includes the likely species, confidence, care guidance, visible symptoms and pests, and limitations. Health findings are visual estimates, not a confirmed diagnosis. The local server is for development; add authentication, rate limiting, and deployment hardening before exposing it publicly.
+
 ## Get a fresh project
 
 When you're ready, run:
