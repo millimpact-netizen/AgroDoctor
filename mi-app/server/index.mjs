@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 8787);
-const model = process.env.PLANT_VISION_MODEL ?? "gpt-4o-mini";
+const model = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 const maxBodyBytes = 18 * 1024 * 1024;
 const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -32,43 +32,93 @@ async function readJson(request) {
 
 async function analyzeImage(imageBase64, mimeType) {
   const prompt = `Analiza esta foto de una planta y responde en español con un objeto JSON, sin texto fuera del JSON. Identifica la especie solo si hay evidencia suficiente; expresa la confianza entre 0 y 1. Evalúa únicamente señales visibles de salud: no afirmes que hay una enfermedad o plaga como hecho si la imagen no lo demuestra. Si no es posible distinguirlas, indica que no se puede determinar y explica por qué en limitations. Da cuidados generales acordes a la especie identificada y señala cuando sean aproximados. Usa exactamente esta estructura: {"commonName":"nombre común o No identificada","scientificName":"nombre científico o No determinado","confidence":0.0,"health":{"status":"estado breve","summary":"evaluación visual cautelosa"},"symptoms":["síntoma visible o Ninguno visible"],"pests":["plaga visible o Ninguna visible"],"care":{"light":"luz","watering":"riego","humidity":"humedad","temperature":"temperatura","soil":"sustrato"},"observations":["observación útil"],"limitations":["límite de lo que puede concluirse de esta imagen"]}. No inventes detalles que no se aprecien en la foto.`;
-
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1100,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: prompt },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Examina esta planta y sus señales visibles." },
-            {
-              type: "image_url",
-              image_url: {
-                url: `data:${mimeType};base64,${imageBase64}`,
-                detail: "high",
-              },
-            },
-          ],
+  const schema = {
+    type: "object",
+    properties: {
+      commonName: { type: "string" },
+      scientificName: { type: "string" },
+      confidence: { type: "number" },
+      health: {
+        type: "object",
+        properties: {
+          status: { type: "string" },
+          summary: { type: "string" },
         },
-      ],
-    }),
-    signal: AbortSignal.timeout(60000),
-  });
+        required: ["status", "summary"],
+      },
+      symptoms: { type: "array", items: { type: "string" } },
+      pests: { type: "array", items: { type: "string" } },
+      care: {
+        type: "object",
+        properties: {
+          light: { type: "string" },
+          watering: { type: "string" },
+          humidity: { type: "string" },
+          temperature: { type: "string" },
+          soil: { type: "string" },
+        },
+        required: ["light", "watering", "humidity", "temperature", "soil"],
+      },
+      observations: { type: "array", items: { type: "string" } },
+      limitations: { type: "array", items: { type: "string" } },
+    },
+    required: [
+      "commonName",
+      "scientificName",
+      "confidence",
+      "health",
+      "symptoms",
+      "pests",
+      "care",
+      "observations",
+      "limitations",
+    ],
+  };
+
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/interactions",
+    {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": process.env.GEMINI_API_KEY,
+        "Content-Type": "application/json",
+        "Api-Revision": "2026-05-20",
+      },
+      body: JSON.stringify({
+        model,
+        store: false,
+        input: [
+          { type: "text", text: `${prompt}\n\nExamina esta planta y sus señales visibles.` },
+          { type: "image", data: imageBase64, mime_type: mimeType },
+        ],
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema,
+        },
+      }),
+      signal: AbortSignal.timeout(60000),
+    }
+  );
 
   if (!response.ok) {
-    throw new Error(`El proveedor de análisis respondió con error (${response.status}).`);
+    const providerError = await response.json().catch(() => null);
+    const error = new Error(
+      providerError?.error?.message ?? `Gemini respondió con error (${response.status}).`
+    );
+    error.publicMessage = error.message;
+    throw error;
   }
 
   const payload = await response.json();
-  const content = payload.choices?.[0]?.message?.content;
+  const content =
+    payload.output_text ??
+    payload.steps
+      ?.filter((step) => step.type === "model_output")
+      .flatMap((step) => step.content ?? [])
+      .filter((part) => part.type === "text")
+      .map((part) => part.text ?? "")
+      .join("");
   if (typeof content !== "string") {
     throw new Error("El proveedor no devolvió un análisis válido.");
   }
@@ -84,7 +134,7 @@ const server = createServer(async (request, response) => {
   }
 
   if (request.method === "GET" && url.pathname === "/health") {
-    sendJson(response, 200, { ready: true, analysisConfigured: Boolean(process.env.OPENAI_API_KEY) });
+    sendJson(response, 200, { ready: true, analysisConfigured: Boolean(process.env.GEMINI_API_KEY) });
     return;
   }
 
@@ -93,8 +143,8 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (!process.env.OPENAI_API_KEY) {
-    sendJson(response, 503, { error: "Configura OPENAI_API_KEY en el servidor de análisis." });
+  if (!process.env.GEMINI_API_KEY) {
+    sendJson(response, 503, { error: "Configura GEMINI_API_KEY en el servidor de análisis." });
     return;
   }
 
@@ -114,7 +164,9 @@ const server = createServer(async (request, response) => {
   } catch (error) {
     const status = error.status ?? 502;
     sendJson(response, status, {
-      error: status === 413 || status === 400 ? error.message : "No se pudo analizar la imagen. Inténtalo de nuevo.",
+      error: status === 413 || status === 400
+        ? error.message
+        : error.publicMessage ?? "No se pudo analizar la imagen. Inténtalo de nuevo.",
     });
   }
 });
