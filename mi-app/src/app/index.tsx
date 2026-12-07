@@ -94,7 +94,12 @@ export default function Index() {
         }),
       });
       if (!response.ok) {
-        throw new Error(`El servicio respondió con error (${response.status}).`);
+        const errorResult = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(
+          errorResult?.error ?? `El servicio respondió con error (${response.status}).`
+        );
       }
       const result = (await response.json()) as {
         analysis?: PlantAnalysis;
