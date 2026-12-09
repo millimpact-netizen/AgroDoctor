@@ -1,7 +1,10 @@
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 8787);
-const model = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
+const models = process.env.GEMINI_MODEL
+  ? [process.env.GEMINI_MODEL]
+  : ["gemini-2.5-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+
 const maxBodyBytes = 18 * 1024 * 1024;
 const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
