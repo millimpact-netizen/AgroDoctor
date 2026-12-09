@@ -1,69 +1,79 @@
-# Welcome to your Expo app 👋
+# AgroDoctor
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Ficha de entrega
 
-## Get started
+- **Integrantes:** Mateo Lucero y Anthony Espinosa.
+- **Nombre de la aplicación:** AgroDoctor.
+- **Categoría:** aplicación móvil de apoyo a la agricultura sostenible.
+- **Problemática social:** Los pequeños agricultores pueden perder cosechas e ingresos cuando detectan tarde señales de plagas o enfermedades. La falta de orientación también puede llevar al uso innecesario de pesticidas. AgroDoctor busca facilitar una primera revisión visual de las plantas y promover decisiones de cuidado más informadas, protegiendo la economía familiar rural y contribuyendo a una producción de alimentos más sostenible.
 
-1. Install dependencies
+## Resumen funcional para evaluación
 
-   ```bash
-   npm install
-   ```
+- **Arquitectura:** aplicación móvil Expo/React Native, servidor local Node.js y análisis visual con Gemini.
+- **Entrada:** fotografía de una planta tomada con la cámara o elegida desde la galería.
+- **Proceso:** la app envía la imagen al servidor local, que solicita a Gemini un análisis estructurado.
+- **Salida comprobable:** identificación probable, confianza, señales visibles, posibles plagas, cuidados recomendados y limitaciones.
+- **Límite importante:** el resultado es orientativo; no confirma enfermedades ni sustituye a un especialista.
 
-2. Start the app
+## Funcionalidades completadas
 
-   ```bash
-   npx expo start
-   ```
+- Captura de una foto con la cámara o selección desde la galería.
+- Envío de la imagen a un servidor local de análisis con Gemini Vision.
+- Reporte en español con identificación probable de la planta, nivel de confianza, señales visibles de salud, síntomas, posibles plagas, cuidados generales, cuidados especiales y limitaciones del análisis.
+- Manejo de errores al abrir cámara o galería, y bloqueo de esos controles mientras se procesa un análisis.
+- Interfaz organizada en componentes para el escáner, selector de imágenes y reporte.
 
-In the output, you'll find options to open the app in a
+El resultado es una orientación visual, no un diagnóstico confirmado. La identificación de una enfermedad específica, tratamientos ecológicos validados y alertas geográficas para otros agricultores son objetivos futuros, no funcionalidades implementadas actualmente.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Demostración rápida
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+1. Inicia el servidor de análisis y Expo siguiendo los pasos de abajo.
+2. En la app, toma o selecciona una fotografía de una planta y pulsa **Analizar planta**.
+3. Comprueba que el reporte muestre la identificación probable, el nivel de confianza, las observaciones y los cuidados sugeridos.
 
-## Plant scanner
+## Requisitos
 
-The scanner takes a photo or selects one from the gallery. Its development analysis server uses Gemini vision to identify the plant and assess visible health signs. Set your Google AI Studio key in the server terminal, never in the app:
+- Node.js y npm.
+- Una clave de Google AI Studio para ejecutar el análisis con Gemini.
+
+## Instalación y configuración
+
+Desde una terminal, entra a la carpeta de la aplicación e instala las dependencias:
 
 ```powershell
-$env:GEMINI_API_KEY="your-key"
-npm run analysis:server
+cd mi-app
+npm install
 ```
 
-The app's `.env` points to `http://localhost:8787/analyze`; on a physical phone, use the computer's local network IP address instead. Restart Expo after changing `.env`. The server defaults to port `8787` and can be changed with `PORT`.
+En `mi-app/.env`, configura la URL del servidor de análisis. El archivo debe contener esta línea, sin la clave de Gemini:
 
-The server calls Google's `gemini-3.5-flash-lite` vision model through the Interactions API by default. Set `GEMINI_MODEL` to use another compatible Gemini model. The JSON report includes the likely species, confidence, care guidance, visible symptoms and pests, and limitations. Health findings are visual estimates, not a confirmed diagnosis. The local server is for development; add authentication, rate limiting, and deployment hardening before exposing it publicly.
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```env
+EXPO_PUBLIC_PLANT_ANALYSIS_URL=http://localhost:8787/analyze
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+La clave de Gemini se configura solo en la terminal del servidor; no la escribas en `.env`, en una variable `EXPO_PUBLIC_` ni en archivos que vayas a subir a GitHub.
 
-### Other setup steps
+## Cómo iniciar la aplicación
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+1. Abre una terminal en `mi-app`, configura la clave y arranca el servidor de análisis:
 
-## Learn more
+   ```powershell
+   $env:GEMINI_API_KEY="TU_CLAVE_DE_GOOGLE_AI_STUDIO"
+   npm run analysis:server
+   ```
 
-To learn more about developing your project with Expo, look at the following resources:
+   Deja esta terminal abierta. El servidor escucha en el puerto `8787` por defecto.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+2. Abre una segunda terminal en `mi-app` y arranca Expo:
 
-## Join the community
+   ```powershell
+   npm start
+   ```
 
-Join our community of developers creating universal apps.
+3. Para abrir la app, escanea el código QR con Expo Go o usa las opciones que muestra Expo en la terminal. Puedes pulsar `w` para abrir la versión web o `a` para usar un emulador Android configurado.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+En un teléfono físico, `localhost` apunta al propio teléfono. Cambia la URL del archivo `.env` para usar la dirección IP local de la computadora, manteniendo el puerto `8787` y la ruta `/analyze`. El teléfono y la computadora deben estar conectados a la misma red. Reinicia Expo después de cambiar `.env`.
+
+## Notas de seguridad y alcance
+
+El servidor incluido está pensado para desarrollo local. Antes de publicarlo, se deben añadir autenticación, límites de uso y otras medidas de seguridad. Las observaciones de salud se basan únicamente en lo visible en la foto y no sustituyen la evaluación de un especialista agrícola.
