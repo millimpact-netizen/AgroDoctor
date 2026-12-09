@@ -45,32 +45,42 @@ export default function Index() {
   const [message, setMessage] = useState("");
 
   async function choosePhoto(source: "camera" | "library") {
+    if (busy) return;
+
     setMessage("");
     setAnalysis(null);
 
-    if (source === "camera") {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        setMessage("Necesitamos permiso de cámara para tomar la foto.");
-        return;
+    try {
+      if (source === "camera") {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setMessage("Necesitamos permiso de cámara para tomar la foto.");
+          return;
+        }
       }
-    }
 
-    const result =
-      source === "camera"
-        ? await ImagePicker.launchCameraAsync({
-            mediaTypes: ["images"],
-            quality: 0.8,
-            base64: true,
-          })
-        : await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images"],
-            quality: 0.8,
-            base64: true,
-          });
+      const result =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ["images"],
+              quality: 0.8,
+              base64: true,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ["images"],
+              quality: 0.8,
+              base64: true,
+            });
 
-    if (!result.canceled && result.assets[0]) {
-      setPhoto(result.assets[0]);
+      if (!result.canceled && result.assets[0]) {
+        setPhoto(result.assets[0]);
+      }
+    } catch {
+      setMessage(
+        source === "camera"
+          ? "No se pudo abrir la cámara. Revisa los permisos e inténtalo de nuevo."
+          : "No se pudo abrir la galería. Inténtalo de nuevo."
+      );
     }
   }
 
@@ -188,17 +198,21 @@ export default function Index() {
 
           <View style={styles.actions}>
             <Pressable
-              style={styles.cameraButton}
+              style={[styles.cameraButton, busy && styles.buttonDisabled]}
               onPress={() => choosePhoto("camera")}
+              disabled={busy}
               accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
             >
               <Text style={styles.cameraIcon}>◉</Text>
               <Text style={styles.cameraButtonText}>Tomar foto</Text>
             </Pressable>
             <Pressable
-              style={styles.galleryButton}
+              style={[styles.galleryButton, busy && styles.buttonDisabled]}
               onPress={() => choosePhoto("library")}
+              disabled={busy}
               accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
             >
               <Text style={styles.galleryIcon}>▧</Text>
               <Text style={styles.galleryButtonText}>Galería</Text>
