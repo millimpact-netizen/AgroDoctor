@@ -265,6 +265,24 @@ export default function Index() {
 }
 
 function AnalysisReport({ analysis }: { analysis: PlantAnalysis }) {
+  const confidencePercent =
+    typeof analysis.confidence === "number"
+      ? Math.round(Math.max(0, Math.min(1, analysis.confidence)) * 100)
+      : null;
+  const confidenceLabel =
+    confidencePercent === null
+      ? ""
+      : confidencePercent < 45
+        ? "BAJA"
+        : confidencePercent < 75
+          ? "MEDIA"
+          : "ALTA";
+  const confidenceColor =
+    confidencePercent === null || confidencePercent < 45
+      ? colors.coral
+      : confidencePercent < 75
+        ? colors.muted
+        : colors.leaf;
   const healthColor =
     analysis.health?.status?.toLowerCase().includes("sano") ||
     analysis.health?.status?.toLowerCase().includes("saludable")
@@ -275,12 +293,33 @@ function AnalysisReport({ analysis }: { analysis: PlantAnalysis }) {
     <View style={styles.report}>
       <View style={styles.reportTopline}>
         <Text style={styles.scanLabel}>02 / RESULTADO DEL ANÁLISIS</Text>
-        {typeof analysis.confidence === "number" ? (
+        {confidencePercent !== null ? (
           <Text style={styles.confidence}>
-            {Math.round(analysis.confidence * 100)}% COINCIDENCIA
+            {confidencePercent}% COINCIDENCIA
           </Text>
         ) : null}
       </View>
+      {confidencePercent !== null ? (
+        <View style={styles.confidenceMeter}>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Confianza de identificación ${confidencePercent}%`}
+            accessibilityValue={{ min: 0, max: 100, now: confidencePercent }}
+            style={styles.confidenceTrack}
+          >
+            <View
+              style={[
+                styles.confidenceFill,
+                { width: `${confidencePercent}%`, backgroundColor: confidenceColor },
+              ]}
+            />
+          </View>
+          <Text style={[styles.confidenceLevel, { color: confidenceColor }]}>
+            {confidenceLabel}
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.plantName}>{analysis.commonName ?? "Planta identificada"}</Text>
       {analysis.scientificName ? (
         <Text style={styles.scientificName}>{analysis.scientificName}</Text>
@@ -501,6 +540,10 @@ const styles = StyleSheet.create({
   report: { marginHorizontal: 16, marginTop: 14, padding: 17, borderRadius: 8, backgroundColor: colors.white },
   reportTopline: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   confidence: { color: colors.leaf, fontSize: 9, fontWeight: "800", letterSpacing: 0.6 },
+  confidenceMeter: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 10 },
+  confidenceTrack: { height: 6, flex: 1, overflow: "hidden", borderRadius: 3, backgroundColor: colors.line },
+  confidenceFill: { height: "100%", borderRadius: 3 },
+  confidenceLevel: { width: 40, textAlign: "right", fontSize: 10, fontWeight: "700" },
   plantName: { color: colors.ink, fontSize: 25, lineHeight: 30, fontWeight: "700", marginTop: 13 },
   scientificName: { color: colors.muted, fontSize: 13, fontStyle: "italic", marginTop: 2 },
   healthBox: { marginTop: 16, padding: 13, borderRadius: 5, backgroundColor: "#F1F4EC", flexDirection: "row", gap: 10 },
